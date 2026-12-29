@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">مضغوط ألف 1000</string>
+    <string name="brand_subtitle">دجاج • حمام • حاشي • مندي • مظبي</string>
+    <string name="restaurant_whatsapp">+966557367886</string>
+    <string name="restaurant_vat_number">310489275400003</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_menu">المنيو</string>
+    <string name="nav_orders">طلباتي</string>
+    <string name="nav_account">الإعدادات</string>
+    <string name="sign_in_google">ربط حساب Google</string>
+    <string name="sign_in_headline">أهلاً بك في مطعم مضغوط ألف 1000</string>
+    <string name="sign_in_subtitle">أشهى أطباق المضغوط والمندي والمظبي توصلك ساخنة لباب بيتك.</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="currency_sar">ر.س</string>
+    <string name="confirm_order_server">تأكيد الطلب الآن</string>
+    <string name="locate_me_gps">تحديد موقعي بالـ GPS</string>
+    <string name="admin_portal_entry">دخول إدارة المطعم</string>
+</resources>

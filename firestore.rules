@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLat(v) {
+      return v is number && v >= -90 && v <= 90;
+    }
+
+    function isValidLng(v) {
+      return v is number && v >= -180 && v <= 180;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+             data.addressText is string && data.addressText.size() >= 2 && data.addressText.size() <= 240 &&
+             data.preferredBranchId is string && data.preferredBranchId.size() >= 1 && data.preferredBranchId.size() <= 40 &&
+             (!('lat' in data) || isValidLat(data.lat)) &&
+             (!('lng' in data) || isValidLng(data.lng)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrderStatus(s) {
+      return s in ['NEW', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32 &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 3 && data.invoiceNumber.size() <= 40 &&
+             data.branchId is string && data.branchId.size() >= 1 && data.branchId.size() <= 40 &&
+             data.branchName is string && data.branchName.size() >= 1 && data.branchName.size() <= 80 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+             data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 20 &&
+             data.addressText is string && data.addressText.size() >= 3 && data.addressText.size() <= 240 &&
+             isValidLat(data.customerLat) && isValidLng(data.customerLng) &&
+             data.paymentMethod in ['MADA', 'CASH', 'APPLE_PAY', 'STC_PAY'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 40 &&
+             data.items[0] is map &&
+             data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 50000 &&
+             data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 500 &&
+             data.vatAmount is number && data.vatAmount >= 0 && data.vatAmount <= 10000 &&
+             data.total is number && data.total >= 0 && data.total <= 60000 &&
+             isValidOrderStatus(data.status) &&
+             data.sentVia in ['SERVER', 'WHATSAPP', 'BOTH'] &&
+             (!('driverName' in data) || (data.driverName is string && data.driverName.size() <= 60)) &&
+             (!('driverPhone' in data) || (data.driverPhone is string && data.driverPhone.size() <= 20)) &&
+             data.driverProgress is number && data.driverProgress >= 0 && data.driverProgress <= 1 &&
+             isValidLat(data.driverLat) && isValidLng(data.driverLng) &&
+             data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 180 &&
+             (!('ratingStars' in data) || (data.ratingStars is int && data.ratingStars >= 1 && data.ratingStars <= 5)) &&
+             (!('ratingComment' in data) || (data.ratingComment is string && data.ratingComment.size() <= 400)) &&
+             (!('ratingTags' in data) || (data.ratingTags is list && data.ratingTags.size() <= 8 && (data.ratingTags.size() == 0 || data.ratingTags[0] is string))) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isNonTerminal(status) {
+      return !(status in ['DELIVERED', 'CANCELLED']);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'phone', 'addressText', 'preferredBranchId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'phone', 'addressText', 'preferredBranchId', 'lat', 'lng', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'addressText', 'preferredBranchId', 'lat', 'lng', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().keys().hasAll(['userId', 'orderNumber', 'invoiceNumber', 'branchId', 'branchName', 'customerName', 'customerPhone', 'addressText', 'customerLat', 'customerLng', 'paymentMethod', 'items', 'subtotal', 'deliveryFee', 'vatAmount', 'total', 'status', 'sentVia', 'driverProgress', 'driverLat', 'driverLng', 'etaMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'orderNumber', 'invoiceNumber', 'branchId', 'branchName', 'customerName', 'customerPhone', 'addressText', 'customerLat', 'customerLng', 'paymentMethod', 'notes', 'items', 'subtotal', 'deliveryFee', 'vatAmount', 'total', 'status', 'sentVia', 'driverName', 'driverPhone', 'driverProgress', 'driverLat', 'driverLng', 'etaMinutes', 'ratingStars', 'ratingComment', 'ratingTags', 'createdAt', 'updatedAt']) &&
+                       incoming().status == 'NEW' &&
+                       !('ratingStars' in incoming()) &&
+                       !('ratingComment' in incoming()) &&
+                       !('ratingTags' in incoming()) &&
+                       isValidOrder(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().orderNumber == existing().orderNumber &&
+                       incoming().invoiceNumber == existing().invoiceNumber &&
+                       incoming().items == existing().items &&
+                       incoming().total == existing().total &&
+                       (
+                         // Action 1: Kitchen/POS & Courier tracking updates while order is non-terminal
+                         (isNonTerminal(existing().status) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'driverName', 'driverPhone', 'driverProgress', 'driverLat', 'driverLng', 'etaMinutes', 'sentVia', 'updatedAt'])) ||
+                         // Action 2: Mark WhatsApp dispatch fallback even if status already set
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['sentVia', 'updatedAt'])) ||
+                         // Action 3: Post-delivery customer rating & review
+                         (existing().status == 'DELIVERED' &&
+                          !('ratingStars' in existing()) &&
+                          'ratingStars' in incoming() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['ratingStars', 'ratingComment', 'ratingTags', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(orderId) && existing().userId == request.auth.uid;
+    }
+  }
+}

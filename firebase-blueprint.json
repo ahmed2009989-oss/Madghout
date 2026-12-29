@@ -1,0 +1,69 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile and saved delivery details for Madghout Alef.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "fullName": { "type": "string", "description": "Customer full name." },
+        "phone": { "type": "string", "description": "Customer phone number." },
+        "addressText": { "type": "string", "description": "Default delivery address description." },
+        "lat": { "type": "number", "description": "Last saved latitude." },
+        "lng": { "type": "number", "description": "Last saved longitude." },
+        "preferredBranchId": { "type": "string", "description": "Preferred Riyadh branch ID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "fullName", "phone", "addressText", "preferredBranchId", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Food delivery order synced between customer app, kitchen POS machine, invoice generator, courier tracker, and rating flow.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the order owner." },
+        "orderNumber": { "type": "string", "description": "Human-readable order code e.g. MA-1042." },
+        "invoiceNumber": { "type": "string", "description": "Sequential invoice code e.g. INV-2026-1042." },
+        "branchId": { "type": "string", "description": "Fulfilling Riyadh branch ID." },
+        "branchName": { "type": "string", "description": "Fulfilling Riyadh branch Arabic display name." },
+        "customerName": { "type": "string", "description": "Recipient full name." },
+        "customerPhone": { "type": "string", "description": "Recipient mobile number." },
+        "addressText": { "type": "string", "description": "Delivery address and landmark." },
+        "customerLat": { "type": "number", "description": "Customer delivery latitude." },
+        "customerLng": { "type": "number", "description": "Customer delivery longitude." },
+        "paymentMethod": { "type": "string", "enum": ["MADA", "CASH", "APPLE_PAY", "STC_PAY"], "description": "Payment method." },
+        "notes": { "type": "string", "description": "Optional order preparation or delivery notes." },
+        "items": { "type": "array", "description": "Bounded list of ordered items (1..40)." },
+        "subtotal": { "type": "number", "description": "Subtotal before VAT and delivery." },
+        "deliveryFee": { "type": "number", "description": "Delivery fee in SAR." },
+        "vatAmount": { "type": "number", "description": "Saudi 15% VAT amount in SAR." },
+        "total": { "type": "number", "description": "Final invoice total in SAR." },
+        "status": { "type": "string", "enum": ["NEW", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"], "description": "Order lifecycle status." },
+        "sentVia": { "type": "string", "enum": ["SERVER", "WHATSAPP", "BOTH"], "description": "Dispatch channel used." },
+        "driverName": { "type": "string", "description": "Assigned courier name." },
+        "driverPhone": { "type": "string", "description": "Assigned courier phone." },
+        "driverProgress": { "type": "number", "description": "Normalized courier progress from branch (0.0) to customer (1.0)." },
+        "driverLat": { "type": "number", "description": "Current courier latitude." },
+        "driverLng": { "type": "number", "description": "Current courier longitude." },
+        "etaMinutes": { "type": "integer", "description": "Estimated arrival minutes." },
+        "ratingStars": { "type": "integer", "description": "Optional post-delivery star rating (1..5)." },
+        "ratingComment": { "type": "string", "description": "Optional customer review comment." },
+        "ratingTags": { "type": "array", "description": "Optional bounded list of feedback tags." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Order creation timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Order update timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "orderNumber", "invoiceNumber", "branchId", "branchName", "customerName", "customerPhone", "addressText", "customerLat", "customerLng", "paymentMethod", "items", "subtotal", "deliveryFee", "vatAmount", "total", "status", "sentVia", "driverProgress", "driverLat", "driverLng", "etaMinutes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile and saved delivery address."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "User-scoped restaurant orders synced live with kitchen POS, invoice view, courier tracker, and rating."
+    }
+  }
+}

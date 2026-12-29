@@ -1,0 +1,6 @@
+{
+  "name": "مضغوط ألف",
+  "description": "تطبيق توصيل طلبات مطعم مضغوط ألف (مضغوط 1000) في الرياض مع استقبال الطلبات المباشر على الكاشير وإصدار الفاتورة الضريبية وتتبع المندوب والطلب عبر واتساب والتقييم.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
